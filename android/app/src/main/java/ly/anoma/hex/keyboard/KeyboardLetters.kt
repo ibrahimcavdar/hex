@@ -19,6 +19,10 @@ internal object KeyboardLetters {
         // ЙЦУКЕН, as iPhone Hex and Gboard draw it: 11, 11 and 9 letters, so shift and delete are one
         // letter wide. ё is held on е and ъ on ь.
         "ru" to listOf("йцукенгшщзх", "фывапролджэ", "ячсмитьбю"),
+        // Türkçe Q, as Gboard and the iPhone draw it: 12, 11 and 9 letters, each of Turkish's own letters (ı, ğ, ü,
+        // ş, i, ö, ç) a key, so shift and delete are a key and a half wide. Shift on ı types I and on i types İ
+        // (typing/LetterCase.kt); â, î and û are held on a, i and u.
+        "tr" to listOf("qwertyuıopğü", "asdfghjklşi", "zxcvbnmöç"),
     )
 
     /** The letters' key for Labs › Keyboard › Compact German layout. Only the keys and their holds use it; the

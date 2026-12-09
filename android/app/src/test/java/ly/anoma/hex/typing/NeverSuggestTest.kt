@@ -116,7 +116,7 @@ class NeverSuggestTest {
     @Test fun everyListedLiteralIsKeptSeparatelyFromRankedSuggestions() {
         val rows = File("src/main/assets/typing/never-suggest.tsv").readLines()
             .filterNot { it.isBlank() || it.startsWith('#') }.map { it.split('\t') }
-        for (lang in listOf("en", "es", "de", "nb", "fr", "it", "pt")) {
+        for (lang in listOf("en", "es", "de", "nb", "fr", "it", "pt", "tr")) {
             val w = word(lang)
             for ((layout, kind, entry) in rows) {
                 if (layout != "*" && layout != lang) continue
@@ -624,7 +624,7 @@ class NeverSuggestTest {
     // Every language has words for the strip between words: at a sentence's start, after a comma and
     // after a word the pairs don't know (0.2.0's French and Italian showed nothing there).
     @Test fun everyLanguageOffersWordsBetweenWords() {
-        for (lang in listOf("en", "es", "de", "nb", "fr", "it", "pt")) {
+        for (lang in listOf("en", "es", "de", "nb", "fr", "it", "pt", "tr")) {
             val w = word(lang)
             for (before in listOf("", "zzqx, ", "zzqx ")) assertEquals("$lang [$before]", 3, w.predictions(before).size)
         }

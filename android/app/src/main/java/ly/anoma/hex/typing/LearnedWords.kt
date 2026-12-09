@@ -21,13 +21,14 @@ internal object LearnedWords {
      * ("users'" is a possessive, not a word), and a spelling on the never-suggest list ([blocked], given the lowercase
      * spelling) is never learned: the personal dictionary would make Hex offer it. */
     fun candidate(typed: String, before: String, spells: (Char) -> Boolean, knows: (String) -> Boolean,
-                  blocked: (String) -> Boolean = { false }): String? {
+                  blocked: (String) -> Boolean = { false }, language: String? = null): String? {
         val word = typed.replace('\u2019', '\'')
         if (word.length !in 2..TypingWord.MAX_LENGTH || word.any { !it.isLetter() && it != '\'' }) return null
-        if (word.lowercase().any { !spells(it) }) return null
-        if (!word.first().isLetter() || !word.last().isLetter() || blocked(word.lowercase()) || knows(word)) return null
+        val lower = LetterCase.lower(word, language)
+        if (lower.any { !spells(it) }) return null
+        if (!word.first().isLetter() || !word.last().isLetter() || blocked(lower) || knows(word)) return null
         val onlyStart = word.first().isUpperCase() && word.drop(1).none { it.isUpperCase() } && TypingWord.startsSentence(before)
-        return if (onlyStart) word.replaceFirstChar { it.lowercaseChar() } else word
+        return if (onlyStart) word.replaceFirstChar { LetterCase.lower(it, language) } else word
     }
 }
 

@@ -8,6 +8,7 @@ import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
 import ly.anoma.hex.R
+import ly.anoma.hex.typing.LetterCase
 import ly.anoma.hex.useInter
 import kotlin.math.roundToInt
 
@@ -113,7 +114,7 @@ internal class LetterFeedback(private val host: ViewGroup, private val paints: K
             'o' to "oôöòóœøōõ", 'u' to "uûüùúū", 'y' to "yÿ", 'n' to "nñń", 'c' to "cçćč",
             's' to "sßśš", 'z' to "zžźż", 'l' to "lł", 'ñ' to "ñn")
         fun options(c: Char, language: String): List<String> {
-            val lower = c.lowercaseChar()
+            val lower = LetterCase.lower(c, language)
             val raw = when (language) {
                 "es" -> when (lower) {
                     'a' -> "aáàäâãåąæāª"; 'e' -> "eéèëêęėē"; 'i' -> "iíïìîįī"; 'o' -> "oóòöôõøœōº"; 'u' -> "uúüùûū"; else -> accents[lower]
@@ -146,9 +147,17 @@ internal class LetterFeedback(private val host: ViewGroup, private val paints: K
                 }
                 // ЙЦУКЕН's two letters without keys of their own, held as on iPhone Hex.
                 "ru" -> when (lower) { 'е' -> "её"; 'ь' -> "ьъ"; else -> null }
+                // Türkçe Q: every Turkish letter has a key, so the holds are the circumflexes Turkish still writes
+                // (â, î, û: "kâr", "hâlâ") first, then the other i, then loanwords' accents. Turkish's own letters
+                // hold nothing.
+                "tr" -> when (lower) {
+                    'a' -> "aâäàáãåæ"; 'e' -> "eêëèéə"; 'ı' -> "ıiîïìí"; 'i' -> "iîıïìí"; 'o' -> "oôœòóõø"
+                    'u' -> "uûùúū"; 'c' -> "cćč"; 's' -> "sßśš"; 'n' -> "nñń"; 'y' -> "yÿ"; 'z' -> "zžźż"; 'l' -> "lł"
+                    else -> null
+                }
                 else -> accents[lower]
             }
-            return raw.orEmpty().map { (if (c.isUpperCase()) (if (it == 'ß') 'ẞ' else it.uppercaseChar()) else it).toString() }
+            return raw.orEmpty().map { (if (c.isUpperCase()) (if (it == 'ß') 'ẞ' else LetterCase.upper(it, language)) else it).toString() }
         }
 
         /** What a held letter offers: on row 1 its digit first, under the finger (Gboard types the digit
@@ -161,9 +170,11 @@ internal class LetterFeedback(private val host: ViewGroup, private val paints: K
         fun holds(c: Char, language: String, digit: Char?, symbolsOnLetters: Boolean = false,
                   topRow: Boolean = false, currency: Char? = null, swiftKey: Boolean = false): List<String> {
             val accents = options(c, language)
+            // The key's own letter, whatever shift shows on it: Turkish's I is the ı key.
+            val key = LetterCase.lower(c, language)
             val symbol = when {
-                swiftKey -> swiftKeySymbol(c, topRow, currency)
-                symbolsOnLetters -> letterSymbol(c, topRow, currency)
+                swiftKey -> swiftKeySymbol(key, topRow, currency)
+                symbolsOnLetters -> letterSymbol(key, topRow, currency)
                 else -> null
             }
             val first = digit?.toString() ?: symbol?.toString()
@@ -180,7 +191,7 @@ internal class LetterFeedback(private val host: ViewGroup, private val paints: K
         // only while the letter is drawn on row 1, so AZERTY's q/w and QWERTZ's y keep none where their
         // layouts draw them lower.
         private val topRowSymbols = mapOf('q' to '%', 'w' to '\\', 'e' to '|', 'r' to '=', 't' to '[',
-            'y' to ']', 'u' to '<', 'i' to '>', 'o' to '{', 'p' to '}')
+            'y' to ']', 'u' to '<', 'i' to '>', 'o' to '{', 'p' to '}', 'ı' to '>')
         fun letterSymbol(c: Char, topRow: Boolean = false, currency: Char? = null): Char? {
             val lower = c.lowercaseChar()
             // A local currency replaces Gboard's $ on d, as it does on the ?123 page's own key.
@@ -195,7 +206,7 @@ internal class LetterFeedback(private val host: ViewGroup, private val paints: K
             'h' to '+', 'j' to '=', 'k' to '(', 'l' to ')', 'z' to '_', 'x' to '$', 'c' to '"',
             'v' to '\'', 'b' to ':', 'n' to ';', 'm' to '/')
         private val swiftKeyTopRow = mapOf('q' to '%', 'w' to '^', 'e' to '~', 'r' to '|', 't' to '[',
-            'y' to ']', 'u' to '<', 'i' to '>', 'o' to '{', 'p' to '}')
+            'y' to ']', 'u' to '<', 'i' to '>', 'o' to '{', 'p' to '}', 'ı' to '>')
         /** A letter's SwiftKey symbol; [topRow] while the letter is drawn on row 1 beside the number row. A local
          * currency takes $'s place on x, as it does on the 123 page. */
         fun swiftKeySymbol(c: Char, topRow: Boolean = false, currency: Char? = null): Char? {

@@ -18,6 +18,7 @@ import ly.anoma.hex.typing.FastTaps
 import ly.anoma.hex.typing.KeyGrid
 import ly.anoma.hex.typing.KeyPoint
 import ly.anoma.hex.typing.LearnedWords
+import ly.anoma.hex.typing.LetterCase
 import ly.anoma.hex.typing.PendingKeep
 import ly.anoma.hex.typing.PersonalWords
 import ly.anoma.hex.typing.SmartQuotes
@@ -699,7 +700,7 @@ internal class KeyboardEngine(
         recordExpectedCaret(if (start >= 0) start + text.length else -1)
         if (commitToTarget(text)) {
             if (explicit) { w.explicit(text); teacher?.untapped() }
-            else { w.letter(text, x, y, grid, speed); teacher?.typed(text.single(), x, y, grid, aimed) }
+            else { w.letter(text, x, y, grid, speed); teacher?.typed(LetterCase.lower(text.single(), caseLanguage), x, y, grid, aimed) }
             showSuggestions(w)
         } else resetTyping()
         inputDone()
@@ -791,7 +792,7 @@ internal class KeyboardEngine(
         val add = learnWord ?: return
         if (!LearnedWords.allowed(feedback.learnWords, secure, exactField, keyEventEditor, learnsTyping, w.standIn)) return
         val spelling = LearnedWords.candidate(typed, before, { w.decoder.model.code(it) != 0 }, w::knows,
-            blocked = { w.decoder.model.neverSuggest.blocks(it, false, -1) }) ?: return
+            blocked = { w.decoder.model.neverSuggest.blocks(it, false, -1) }, language = w.decoder.model.language) ?: return
         add(spelling, w.decoder.model.language)
     }
 
@@ -1261,7 +1262,7 @@ internal class KeyboardEngine(
         swiping = true
         showStrip(emptyList())
         val b = before()
-        return SwipeContext(reader, TypingWord.previousWord(if (SwipeText.needsSpace(b)) "$b " else b).takeIf { it.isNotEmpty() })
+        return SwipeContext(reader, TypingWord.previousWord(if (SwipeText.needsSpace(b)) "$b " else b, caseLanguage).takeIf { it.isNotEmpty() })
     }
 
     /** The swipe under way reads as [readings] so far, best first: the strip shows the first, as it would go in. */
@@ -1317,19 +1318,20 @@ internal class KeyboardEngine(
     /** A reading as it goes in: all capitals with caps lock, a capital first letter with [capital] unless it has
      * internal capitals ("iPhone", "ChatGPT"), else as the word list writes it mid-sentence. */
     private fun swipeCased(reading: String, capital: Boolean, beforeText: String = before()): String {
-        if (shift.locked) return reading.uppercase(java.util.Locale.ROOT)
-        val shown = word?.swiped(reading, TypingWord.previousWord(beforeText).takeIf { it.isNotEmpty() }) ?: reading
-        return if (capital && shown.drop(1).none { it.isUpperCase() })
-            shown.replaceFirstChar { it.uppercase(java.util.Locale.ROOT) }
+        if (shift.locked) return LetterCase.upper(reading, caseLanguage)
+        val shown = word?.swiped(reading, TypingWord.previousWord(beforeText, caseLanguage).takeIf { it.isNotEmpty() }) ?: reading
+        return if (capital && shown.drop(1).none { it.isUpperCase() }) LetterCase.capitalized(shown, caseLanguage)
         else shown
     }
+    /** The layout whose upper and lower case the keys type: Türkçe Q's I is ı's capital and İ is i's (LetterCase). */
+    private val caseLanguage get() = layoutLanguage().layoutCode
 
     /** The strip's other readings after a swipe, cased as its word is; a reading that is one of your shortcuts shows
      * as its phrase (the swiped word's first), which space never puts in. */
     private fun swipeAlternatives(w: TypingWord, readings: List<String>, capital: Boolean, beforeText: String): List<String> {
         val out = ArrayList<String>(3)
         fun phrase(reading: String) = w.decoder.personal?.shortcut(
-            if (capital) reading.replaceFirstChar { it.uppercase(java.util.Locale.ROOT) } else reading)
+            if (capital) LetterCase.capitalized(reading, caseLanguage) else reading)
         phrase(readings.first())?.let(out::add)
         for (r in readings.drop(1)) {
             val item = phrase(r) ?: swipeCased(r, capital, beforeText)

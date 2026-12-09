@@ -283,21 +283,23 @@ internal class SpatialDecoder(val model: TypingModel) {
         val best = readings.firstOrNull()
         // A listed rare word takes a one-word fix as a spelling nobody knows does, but is split into
         // words only as a known word is.
-        val margin = if (best == null || !knownLiteral || foldAccents(best.text.lowercase()) == foldAccents(typed) ||
+        val margin = if (best == null || !knownLiteral || sameButAccents(LetterCase.lower(best.text, model.language), typed) ||
             (listed != null && ' ' !in best.text)) 2.0 else 7.0
         var replace = if (best != null && cost - best.cost >= margin) best.text else null
-        var shown = readings.asSequence().filter { it.cost < cost && !it.text.equals(typed, ignoreCase = true) }
-            .distinctBy { it.text.lowercase() }.toMutableList()
+        var shown = readings.asSequence().filter { it.cost < cost && !LetterCase.same(it.text, typed, model.language) }
+            .distinctBy { LetterCase.lower(it.text, model.language) }.toMutableList()
         // Nothing above read a spelling that is no word at all: a missed space may still explain it,
         // with a slip in the second word or three or more words run together (iOS #2244). Never a
         // known spelling or a likelier reading that only missed the margin; not German, whose model
         // is lowercase and whose nouns take their capital in the one-word path.
-        if (replace == null && !knownLiteral && model.language != "de" && typed.length >= 5) {
+        // Nor Turkish, which builds its words from suffixes: a form no list has ("ödevimde") is far more often a
+        // word than two run together ("ödevim de").
+        if (replace == null && !knownLiteral && model.language != "de" && model.language != LetterCase.TURKISH && typed.length >= 5) {
             missedSpaceReading(taps, typed, previous, swears, cost)?.let { fallback ->
                 val likeliest = shown.firstOrNull()
-                if (likeliest == null || fallback.cost <= likeliest.cost || likeliest.text.equals(fallback.text, ignoreCase = true)) {
+                if (likeliest == null || fallback.cost <= likeliest.cost || LetterCase.same(likeliest.text, fallback.text, model.language)) {
                     replace = fallback.text
-                    shown.removeAll { it.text.equals(fallback.text, ignoreCase = true) }
+                    shown.removeAll { LetterCase.same(it.text, fallback.text, model.language) }
                     shown.add(0, fallback)
                 }
             }
@@ -305,9 +307,9 @@ internal class SpatialDecoder(val model: TypingModel) {
         if (letterSpaces && replace == null && !knownLiteral && typed.length >= 4) {
             spaceTapReading(taps, typed, previous, swears, cost)?.let { fallback ->
                 val likeliest = shown.firstOrNull()
-                if (likeliest == null || fallback.cost <= likeliest.cost || likeliest.text.equals(fallback.text, ignoreCase = true)) {
+                if (likeliest == null || fallback.cost <= likeliest.cost || LetterCase.same(likeliest.text, fallback.text, model.language)) {
                     replace = fallback.text
-                    shown.removeAll { it.text.equals(fallback.text, ignoreCase = true) }
+                    shown.removeAll { LetterCase.same(it.text, fallback.text, model.language) }
                     shown.add(0, fallback)
                 }
             }
@@ -357,13 +359,13 @@ internal class SpatialDecoder(val model: TypingModel) {
         if (!cost.isFinite()) return false
         // The reading as decide scores it: a word of the model's the never-suggest list lets through after the word
         // before, or one of yours.
-        val lower = reading.lowercase()
+        val lower = LetterCase.lower(reading, model.language)
         val word = model.index(lower)
         var readingLm = if (word >= 0 && !model.neverSuggest.blocks(word, swears, model.neverSuggest.restrictedContext(previous)))
             model.languageCost(previous, word) else Double.POSITIVE_INFINITY
         if ((personal?.index(lower) ?: -1) >= 0) readingLm = minOf(readingLm, USER_WORD_COST)
         if (!readingLm.isFinite()) return false
-        val margin = if (!knownLiteral || foldAccents(lower) == foldAccents(typed) || listed != null) 2.0 else 7.0
+        val margin = if (!knownLiteral || sameButAccents(lower, typed) || listed != null) 2.0 else 7.0
         val codes = IntArray(lower.length) { model.code(lower[it]) }
         if (codes.any { it == 0 }) return false
         // One alignment the search also tries usually clears it already: no search then.
@@ -487,7 +489,7 @@ internal class SpatialDecoder(val model: TypingModel) {
         }
         val reading = best ?: return null
         if (reading.cost > literalCost - SPACE_TAP_MARGIN + lmWeight * SPACE_TAP_WORD * (reading.words.size - 1)) return null
-        if (reading.words.size == 1 && model.text(reading.words[0]).equals(typed, ignoreCase = true)) return null
+        if (reading.words.size == 1 && LetterCase.same(model.text(reading.words[0]), typed, model.language)) return null
         return Reading(reading.words.joinToString(" ") { model.text(it) }, reading.cost, reading.words.sumOf { model.frequencyCost(it) })
     }
 
@@ -576,6 +578,11 @@ internal class SpatialDecoder(val model: TypingModel) {
     }
 
     private fun key(last: Int, count: Int) = (last.toLong() shl 8) or count.toLong()
+    // Whether [reading] is [typed] with accents added or changed, which a known word gives way to at the smaller margin:
+    // the accent was left off a key that has none of its own. Not in Turkish, where every letter has a key, so a word
+    // typed without its dots or cedilla ("oldu", "bas", "on") is the word meant as much as any other known word is.
+    private fun sameButAccents(reading: String, typed: String) =
+        model.language != LetterCase.TURKISH && foldAccents(reading) == foldAccents(typed)
     companion object {
         private val spatialOrder = compareBy<Found> { it.cost }.thenBy { it.word }
         const val EDIT_COST = 7.0

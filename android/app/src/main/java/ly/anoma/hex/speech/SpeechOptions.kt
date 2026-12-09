@@ -13,7 +13,9 @@ internal enum class Style { Polished, Casual, Notes, Verbatim }
 internal enum class Spoken(val code: String, val label: String, val hasModel: Boolean = true) {
     English("en", "English"), Spanish("es", "Español"), German("de", "Deutsch"), Norwegian("no", "Norsk"),
     French("fr", "Français"), Italian("it", "Italiano"), Portuguese("pt", "Português"),
-    Russian("ru", "Русский", hasModel = false);
+    Russian("ru", "Русский", hasModel = false),
+    // Türkçe Q, with a typing model of its own and Turkish's two i's (typing/LetterCase.kt).
+    Turkish("tr", "Türkçe");
 
     // Whisper calls Bokmål "no"; the keyboard and its model use BCP 47 "nb".
     val layoutCode get() = if (this == Norwegian) "nb" else code
@@ -36,7 +38,9 @@ internal enum class DictationLanguage(val code: String, val label: String, val l
     Portuguese("pt", "Português", Spoken.Portuguese),
     // Polish has no layout of its own yet: its letters are held on the English keys. Russian has its ЙЦУКЕН
     // keys but no typing model yet, so its letters type as tapped.
-    Polish("pl", "Polski", null), Russian("ru", "Русский", Spoken.Russian);
+    Polish("pl", "Polski", null), Russian("ru", "Русский", Spoken.Russian),
+    // Turkish has its own Türkçe Q keys and typing model, so a Turkish phone types and dictates Turkish from setup.
+    Turkish("tr", "Türkçe", Spoken.Turkish);
 
     companion object {
         fun matching(code: String?): DictationLanguage? = when (code) {

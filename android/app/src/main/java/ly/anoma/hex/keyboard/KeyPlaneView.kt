@@ -32,6 +32,7 @@ import ly.anoma.hex.speech.DictationLanguage
 import ly.anoma.hex.typing.KeyGrid
 import ly.anoma.hex.typing.KeyPoint
 import ly.anoma.hex.typing.KeyRect
+import ly.anoma.hex.typing.LetterCase
 import ly.anoma.hex.typing.TouchPlane
 import ly.anoma.hex.typing.TypingWord
 import ly.anoma.hex.useInter
@@ -390,7 +391,9 @@ internal class KeyPlaneView(context: Context, private val ime: HexKeyboard, priv
         else -> LetterFeedback.periodHolds
     }
 
-    private fun cased(c: Char) = if (current?.let { !it.symbols && it.shifted } == true) c.uppercaseChar().toString() else c.toString()
+    // Shift's capital is the layout's own: Türkçe Q types I from ı and İ from i (LetterCase).
+    private fun cased(c: Char) = if (current?.let { !it.symbols && it.shifted } == true)
+        LetterCase.upper(c, current?.letterLayout).toString() else c.toString()
 
     /** The bottom row's comma and period keys type the page's own ([KeyboardPage.commaText]), which is the
      * field's mark and . on the letters, , and . on ?123, and =<'s < and >. */
@@ -1099,8 +1102,12 @@ internal class KeyPlaneView(context: Context, private val ime: HexKeyboard, priv
     }
     /** Whether [word] begins and ends on [letter]'s key ("lol" on l): a word a swipe that comes back to its key can mean. */
     private fun startsAndEnds(word: String, letter: Char): Boolean {
-        fun base(c: Char) = java.text.Normalizer.normalize(c.lowercaseChar().toString(), java.text.Normalizer.Form.NFD).first()
-        return word.length > 1 && base(word.first()) == letter && base(word.last()) == letter
+        // A letter with a key of its own is that key's (Türkçe Q's ş in "şiş"), else its base letter's.
+        fun on(c: Char): Boolean {
+            val lower = LetterCase.lower(c, current?.letterLayout)
+            return lower == letter || java.text.Normalizer.normalize(lower.toString(), java.text.Normalizer.Form.NFD).first() == letter
+        }
+        return word.length > 1 && on(word.first()) && on(word.last())
     }
 
     override fun dispatchDraw(canvas: Canvas) {
@@ -1163,7 +1170,7 @@ internal class KeyPlaneView(context: Context, private val ime: HexKeyboard, priv
             val dx = maxOf(cap.left - touch.x, 0.0, touch.x - cap.right)
             val dy = maxOf(row.top - touch.y, 0.0, touch.y - row.bottom)
             val dp = Math.hypot(dx, dy) / density
-            if (dp < TypingWord.REACH) near[if (text.single().isUpperCase()) other.uppercaseChar() else other] = dp
+            if (dp < TypingWord.REACH) near[if (text.single().isUpperCase()) LetterCase.upper(other, current?.letterLayout) else other] = dp
         }
         if (near.isEmpty()) return text
         return ime.engine.likelierLetter(text.single(), near, letters.keys).toString()

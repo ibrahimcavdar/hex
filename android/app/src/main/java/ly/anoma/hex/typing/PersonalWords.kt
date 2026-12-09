@@ -23,14 +23,16 @@ internal class PersonalWords(private val model: TypingModel, words: Collection<S
     private val lowers: Array<String>
     private val lookup = HashMap<String, Int>()
     // Lowercase shortcut -> phrase as stored.
-    private val shortcuts = shortcuts.mapKeys { it.key.lowercase() }
+    private val shortcuts = shortcuts.mapKeys { LetterCase.lower(it.key, model.language) }
+    // The layout's own lower case: Turkish's "I" is "ı" (LetterCase).
+    private fun lower(s: String) = LetterCase.lower(s, model.language)
 
     private class Entry(val codes: ByteArray, val text: String, val lower: String)
 
     init {
         val byCodes = LinkedHashMap<String, Entry>()
         for (word in words) {
-            val lower = word.lowercase()
+            val lower = LetterCase.lower(word, model.language)
             if (lower.length !in 2..TypingWord.MAX_LENGTH || lower.any { !it.isLetter() && it != '\'' }) continue
             val encoded = ByteArray(lower.length)
             var ok = true
@@ -59,17 +61,17 @@ internal class PersonalWords(private val model: TypingModel, words: Collection<S
         return (a.toLong() shl 32) or c.toLong()
     }
     /** Your word with these letters, or -1. */
-    fun index(spelling: String) = lookup[spelling.lowercase()] ?: -1
+    fun index(spelling: String) = lookup[lower(spelling)] ?: -1
     /** Your spelling of a word, capitals and all. */
     fun text(word: Int) = texts[word]
     /** Whether `spelling` is one of your words or a shortcut's phrase, in any case. */
-    fun owns(spelling: String) = index(spelling) >= 0 || shortcuts.values.any { it.equals(spelling, ignoreCase = true) }
+    fun owns(spelling: String) = index(spelling) >= 0 || shortcuts.values.any { LetterCase.same(it, spelling, model.language) }
 
     /** Your words that start with `prefix` and are longer, in your spelling, shortest first. */
     @JvmOverloads
     fun completions(prefix: String, limit: Int = 4): List<String> {
         if (limit <= 0 || texts.isEmpty()) return emptyList()
-        val lower = prefix.lowercase()
+        val lower = LetterCase.lower(prefix, model.language)
         // Binary-search the sorted lowercase spellings to isolate [lo, end) in O(log N), then keep
         // the shortest `limit` spellings in stable order without boxing or sorting 50,000 matches.
         var lo = 0; var hi = lowers.size
@@ -106,10 +108,10 @@ internal class PersonalWords(private val model: TypingModel, words: Collection<S
      * a shortcut typed with a leading capital, but not all capitals, capitalises the phrase's first
      * letter; stored capitals always stay. */
     fun shortcut(typed: String): String? {
-        val stored = shortcuts[typed.lowercase()] ?: return null
+        val stored = shortcuts[lower(typed)] ?: return null
         val letters = typed.filter { it.isLetter() }
-        val leading = typed.first().isUpperCase() && (letters.length < 2 || letters != letters.uppercase())
-        return if (leading && stored.first().isLowerCase()) stored.replaceFirstChar { it.uppercase() } else stored
+        val leading = typed.first().isUpperCase() && (letters.length < 2 || letters != LetterCase.upper(letters, model.language))
+        return if (leading && stored.first().isLowerCase()) LetterCase.capitalized(stored, model.language) else stored
     }
 
     /** The text replacement whose shortcut ends `before` (the text before the cursor), as space, a
@@ -172,6 +174,6 @@ internal class PersonalWords(private val model: TypingModel, words: Collection<S
         }
 
         /** The [imported] words the model doesn't already have. */
-        fun newTo(model: TypingModel, imported: List<String>) = imported.filter { model.index(it.lowercase()) < 0 }
+        fun newTo(model: TypingModel, imported: List<String>) = imported.filter { model.index(LetterCase.lower(it, model.language)) < 0 }
     }
 }
