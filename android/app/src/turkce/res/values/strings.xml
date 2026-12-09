@@ -1,0 +1,9 @@
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <!-- Hex Türkçe only (this fork's unofficial APK): its name, so someone with Hex from Google Play or Hex Preview
+         as well picks the right one in Android's lists. "The Hex key" stays. -->
+    <string name="app_name" translatable="false">Hex Türkçe</string>
+    <string name="setup_keyboard">Hex Türkçe keyboard</string>
+    <string name="setup_keyboard_enabled">Choose Hex Türkçe in the list</string>
+    <string name="setup_choose_hex">Choose Hex Türkçe keyboard</string>
+    <string name="keyboard_hint_microphone">Allow the microphone in Hex Türkçe</string>
+</resources>

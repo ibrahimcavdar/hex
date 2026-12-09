@@ -113,4 +113,14 @@ Its update check lives only in `app/src/preview` (code, strings); debug and rele
 
 **Play Protect, before and after publishing.** Scan the dry run's APK (`android/build/preview/<build>/HexPreview-*.apk`) on the Google Play system image `system-images;android-36;google_apis_playstore;arm64-v8a` (AVD `hex-playprotect-vogel`), signed out, with no Google account: start it with `emulator -avd hex-playprotect-vogel -port 5760 -no-snapshot -audio none`, serve the APK's folder with `python3 -m http.server <port> --bind 127.0.0.1`, open `http://10.0.2.2:<port>/<file>` in the emulator's Chrome, install it and accept **Scan app**. It passes on “This app looks safe” (`adb -s emulator-5760 logcat | grep VerifyApps` shows `JIT scan response: {"verdict":"SAFE"}`). After publishing, uninstall it and install the published file fresh from the download button on anoma.ly/hex/android, accepting a scan if one is offered, so Google holds a verdict before people's phones ask; a second fresh install then shows nothing from Play Protect (logcat `response=15`). The preview must never again declare `REQUEST_INSTALL_PACKAGES` or `UPDATE_PACKAGES_WITHOUT_USER_ACTION`: of nine test builds, every one that requested it was judged harmful (`POTENTIALLY_UNWANTED`, `generic_malware`) after Google's scan, even with no updater code, and every one without it was safe, which is why updates go through the browser.
 
+## Hex Türkçe (this fork's unofficial build)
+
+Hex Türkçe is the `turkce` build type: the release build as an APK with this fork's Turkish support, application id `io.github.ibrahimcavdar.hex.turkce`, named Hex Türkçe in the launcher and in Android's keyboard list, so it installs beside Hex from Google Play and Hex Preview with its own settings, words and speech model. It is not Anomaly's build: it has no Send feedback (that inbox is Hex's) and no updater, and a new version is installed by hand from the fork's releases. It is signed with the fork's own key, read from `~/.config/hex-android-turkce/keystore.properties` or `HEX_ANDROID_TURKCE_KEYSTORE_PROPERTIES` (the same four properties as the release key); every published build must be, because Android refuses an update signed with any other. The certificate's SHA-256 is `8B:DD:1F:D9:43:E2:6E:47:AC:17:75:2E:51:76:96:0E:A4:11:B4:6C:83:59:74:D6:10:97:1E:97:B6:8F:92:F8`.
+
+```sh
+./gradlew :app:assembleTurkce -PhexTurkceBuild=<n>   # app/build/outputs/apk/turkce/app-turkce.apk
+```
+
+`<n>` is the build number, which must grow with each published build (the version name is `<versionName>-turkce.<n>`).
+
 **Scope:** Android 12+ (min API 31), target 36, ARM64, eight typing models and eleven dictation languages. See the [Play release evidence, listing drafts, phone screenshots and real-device checklist](play/README.md). Emulator checks also exercised offline fallback, all four styles, per-dictation translation, both appearances and insertion into a separate app with music playing.

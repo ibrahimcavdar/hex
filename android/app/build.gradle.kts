@@ -86,6 +86,24 @@ val requirePreviewKey by tasks.registering {
         }
     }
 }
+// Hex Türkçe (the `turkce` build type) is this fork's unofficial build with Turkish: an APK outside Google Play that
+// installs beside Hex and Hex Preview under its own application id and name, signed with the fork's own key, read
+// the same way. It is not Anomaly's: it has no Send feedback (that inbox is Hex's) and no updater.
+val turkceProperties = providers.environmentVariable("HEX_ANDROID_TURKCE_KEYSTORE_PROPERTIES").orNull
+    ?.let(::file) ?: File(System.getProperty("user.home"), ".config/hex-android-turkce/keystore.properties")
+val turkceKey = Properties().apply {
+    if (turkceProperties.isFile) turkceProperties.inputStream().use(::load)
+}
+val requireTurkceKey by tasks.registering {
+    doLast {
+        check(listOf("storeFile", "storePassword", "keyAlias", "keyPassword").all { !turkceKey.getProperty(it).isNullOrBlank() } &&
+            turkceProperties.parentFile.resolve(turkceKey.getProperty("storeFile")).isFile) {
+            "Hex Türkçe packaging requires the fork's keystore and its keystore.properties."
+        }
+    }
+}
+// A Hex Türkçe build's number (-PhexTurkceBuild=…), which must grow with each published build.
+val turkceBuild = providers.gradleProperty("hexTurkceBuild").orNull?.toInt() ?: 1
 // A Hex Preview build's number: android/scripts/preview-release.sh passes the count of dev's commits up to the
 // commit it builds, which only grows. A local build without it is build 1 and updates to any published one.
 val previewBuild = providers.gradleProperty("hexPreviewBuild").orNull?.toInt() ?: 1
@@ -133,6 +151,12 @@ android {
             keyAlias = previewKey.getProperty("keyAlias")
             keyPassword = previewKey.getProperty("keyPassword")
         }
+        create("turkce") {
+            storeFile = turkceKey.getProperty("storeFile")?.let { turkceProperties.parentFile.resolve(it) }
+            storePassword = turkceKey.getProperty("storePassword")
+            keyAlias = turkceKey.getProperty("keyAlias")
+            keyPassword = turkceKey.getProperty("keyPassword")
+        }
     }
     buildTypes {
         debug { buildConfigField("boolean", "DIAGNOSTICS", "true") }
@@ -154,9 +178,18 @@ android {
             resValue("string", "update_channel", previewChannel)
             buildConfigField("boolean", "DIAGNOSTICS", "true")
         }
+        // Hex Türkçe: the release build as this fork's own APK (src/turkce names it). Its application id is set
+        // below; an empty report key leaves Send feedback out, and src/play's empty updater is its own.
+        create("turkce") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("turkce")
+            matchingFallbacks += "release"
+            buildConfigField("String", "FEEDBACK_KEY", "\"\"")
+        }
     }
     sourceSets["debug"].java.srcDir("src/play/java")
     sourceSets["release"].java.srcDir("src/play/java")
+    sourceSets["turkce"].java.srcDir("src/play/java")
     // Labs › Diagnostics' speed-test clip ships only where the page does.
     sourceSets["debug"].assets.srcDir("src/diagnostics/assets")
     sourceSets["preview"].assets.srcDir("src/diagnostics/assets")
@@ -182,12 +215,19 @@ androidComponents {
         val name = "${android.defaultConfig.versionName}-preview.$previewBuild"
         variant.outputs.forEach { it.versionCode.set(previewBuild); it.versionName.set(name) }
     }
+    // An application id of the fork's own, not under Anomaly's ly.anoma: Hex Türkçe is nobody's Hex but the fork's.
+    onVariants(selector().withBuildType("turkce")) { variant ->
+        variant.applicationId.set("io.github.ibrahimcavdar.hex.turkce")
+        val name = "${android.defaultConfig.versionName}-turkce.$turkceBuild"
+        variant.outputs.forEach { it.versionCode.set(turkceBuild); it.versionName.set(name) }
+    }
 }
 
 kotlin.compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }
 tasks.matching { it.name in setOf("packageRelease", "packageReleaseBundle", "signReleaseBundle", "bundleRelease", "assembleRelease") }
     .configureEach { dependsOn(requireUploadKey) }
 tasks.matching { it.name in setOf("packagePreview", "assemblePreview") }.configureEach { dependsOn(requirePreviewKey) }
+tasks.matching { it.name in setOf("packageTurkce", "assembleTurkce") }.configureEach { dependsOn(requireTurkceKey) }
 // Unmodified InterVariable.ttf from rsms/inter v4.1, stored locally for offline builds.
 val verifyInter by tasks.registering {
     val font = file("src/main/res/font/inter_variable.ttf")
