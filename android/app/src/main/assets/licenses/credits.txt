@@ -83,3 +83,25 @@ probabilities into HXTM v3. The capitalization list is the share of
 each word the Brazilian counts write with a capital first letter. The validity list holds Brazil's
 spellings outside the model and Portugal's own spellings from the Portuguese counts, each word's
 count quantized to a cost. Hex's own chat words (such as vc, pra and tá) were written for Hex.
+
+Turkish keyboard language model (tr.hextm), capitalization list (tr.capitals) and validity list
+(tr.valid): word and word-pair counts from the Leipzig Corpora Collection's downloadable Turkish
+corpora (tur_news_2019, 2020, 2022, 2023 and 2024, tur_newscrawl_2018, tur-tr_web_2015, 2016 and
+2019 and tur_mixed_2014, 1M sentences each), Leipzig University and the Saxon Academy of Sciences
+and Humanities in Leipzig: D. Goldhahn, T. Eckart and U. Quasthoff, Building Large Monolingual
+Dictionaries at the Leipzig Corpora Collection: From 100 to 200 Languages, LREC 2012.
+https://wortschatz-leipzig.de/en/download
+Creative Commons Attribution 4.0 International: https://creativecommons.org/licenses/by/4.0/
+Full licence: cc-by-4.0.txt.
+And from the Turkish sentences of Tatoeba and their contributors (the export of 2026-12-09),
+https://tatoeba.org, Creative Commons Attribution 2.0 France:
+https://creativecommons.org/licenses/by/2.0/fr/
+Changes: lowercased words by Turkish's rules and counted words and word pairs (Tatoeba's lowercase
+words only, each use counted three times, one sentence in twenty left out), counted a name without
+the suffix after its apostrophe, left out spellings typed without Turkish letters where the spelling
+with them is much commoner, common misspellings, suffixes standing alone and two-letter spellings
+that are no Turkish word, selected informative pairs and quantized probabilities into HXTM v3. The
+capitalization list is the share of each word the counts write with a capital first letter, a
+sentence's first word left out. The validity list holds the rarer spellings outside the model, each
+word's count quantized to a cost. Hex's own chat words (such as naber, slm and tamamdır), its list
+of common misspellings and the Turkish rows of the keyboard suggestion filter were written for Hex.

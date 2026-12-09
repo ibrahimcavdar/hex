@@ -406,11 +406,12 @@ def main(lang, work, out_path):
         print(f"{os.path.splitext(out_path)[0]}.spellings: {len(spellings)} spellings")
 
 
-def write_model(lang, vocab, total, pairs, out_path):
+def write_model(lang, vocab, total, pairs, out_path, bases=None):
+    """`bases`: a base letter for letters Unicode gives none (Turkish's ı is read from i's key too)."""
     scalars = sorted({c for w in vocab for c in w})
     code = {c: i + 1 for i, c in enumerate(scalars)}
     def base(c):
-        b = unicodedata.normalize("NFD", c)[0]
+        b = (bases or {}).get(c) or unicodedata.normalize("NFD", c)[0]
         return code.get(b, code[c])
     enc = {w: bytes(code[c] for c in w) for w in vocab}
     words = sorted(vocab, key=lambda w: enc[w])
