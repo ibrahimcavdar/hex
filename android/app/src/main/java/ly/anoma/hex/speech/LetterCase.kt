@@ -18,4 +18,20 @@ internal object LetterCase {
 
     /** [c]'s small letter: Turkish I takes ı (İ already takes i). */
     fun lower(c: Char, language: String?): Char = if (c == 'I' && turkish(language)) 'ı' else c.lowercaseChar()
+
+    fun upper(s: String, language: String?): String = s.uppercase(locale(language))
+
+    fun lower(s: String, language: String?): String = s.lowercase(locale(language))
+
+    /** [s] with its first letter a capital: "istanbul" is "İstanbul" in Turkish, "Istanbul" elsewhere. */
+    fun capitalized(s: String, language: String?): String = s.replaceFirstChar { it.uppercase(locale(language)) }
+
+    /** Whether [a] and [b] are the same letters whatever their case. Kotlin's ignoreCase calls ı, i, I and İ one
+     * letter, so Turkish compares its own lowercase: "sınır" and "sinir" are two words. */
+    fun same(a: String, b: String, language: String?): Boolean =
+        if (turkish(language)) lower(a, language) == lower(b, language) else a.equals(b, ignoreCase = true)
+
+    /** Whether [s] starts with [prefix] whatever their case. */
+    fun startsWith(s: String, prefix: String, language: String?): Boolean =
+        if (turkish(language)) lower(s, language).startsWith(lower(prefix, language)) else s.startsWith(prefix, ignoreCase = true)
 }

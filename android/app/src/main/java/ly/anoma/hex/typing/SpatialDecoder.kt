@@ -1,6 +1,7 @@
 package ly.anoma.hex.typing
 
 import java.text.Normalizer
+import ly.anoma.hex.speech.LetterCase
 
 /** Positions are all in the same layout coordinates. The IME supplies measured key centres;
  * the replay supplies the original test layout, not a guessed phone screen size. */
@@ -283,11 +284,11 @@ internal class SpatialDecoder(val model: TypingModel) {
         val best = readings.firstOrNull()
         // A listed rare word takes a one-word fix as a spelling nobody knows does, but is split into
         // words only as a known word is.
-        val margin = if (best == null || !knownLiteral || foldAccents(best.text.lowercase()) == foldAccents(typed) ||
+        val margin = if (best == null || !knownLiteral || foldAccents(LetterCase.lower(best.text, model.language)) == foldAccents(typed) ||
             (listed != null && ' ' !in best.text)) 2.0 else 7.0
         var replace = if (best != null && cost - best.cost >= margin) best.text else null
-        var shown = readings.asSequence().filter { it.cost < cost && !it.text.equals(typed, ignoreCase = true) }
-            .distinctBy { it.text.lowercase() }.toMutableList()
+        var shown = readings.asSequence().filter { it.cost < cost && !LetterCase.same(it.text, typed, model.language) }
+            .distinctBy { LetterCase.lower(it.text, model.language) }.toMutableList()
         // Nothing above read a spelling that is no word at all: a missed space may still explain it,
         // with a slip in the second word or three or more words run together (iOS #2244). Never a
         // known spelling or a likelier reading that only missed the margin; not German, whose model
@@ -295,9 +296,9 @@ internal class SpatialDecoder(val model: TypingModel) {
         if (replace == null && !knownLiteral && model.language != "de" && typed.length >= 5) {
             missedSpaceReading(taps, typed, previous, swears, cost)?.let { fallback ->
                 val likeliest = shown.firstOrNull()
-                if (likeliest == null || fallback.cost <= likeliest.cost || likeliest.text.equals(fallback.text, ignoreCase = true)) {
+                if (likeliest == null || fallback.cost <= likeliest.cost || LetterCase.same(likeliest.text, fallback.text, model.language)) {
                     replace = fallback.text
-                    shown.removeAll { it.text.equals(fallback.text, ignoreCase = true) }
+                    shown.removeAll { LetterCase.same(it.text, fallback.text, model.language) }
                     shown.add(0, fallback)
                 }
             }
@@ -305,9 +306,9 @@ internal class SpatialDecoder(val model: TypingModel) {
         if (letterSpaces && replace == null && !knownLiteral && typed.length >= 4) {
             spaceTapReading(taps, typed, previous, swears, cost)?.let { fallback ->
                 val likeliest = shown.firstOrNull()
-                if (likeliest == null || fallback.cost <= likeliest.cost || likeliest.text.equals(fallback.text, ignoreCase = true)) {
+                if (likeliest == null || fallback.cost <= likeliest.cost || LetterCase.same(likeliest.text, fallback.text, model.language)) {
                     replace = fallback.text
-                    shown.removeAll { it.text.equals(fallback.text, ignoreCase = true) }
+                    shown.removeAll { LetterCase.same(it.text, fallback.text, model.language) }
                     shown.add(0, fallback)
                 }
             }
@@ -357,7 +358,7 @@ internal class SpatialDecoder(val model: TypingModel) {
         if (!cost.isFinite()) return false
         // The reading as decide scores it: a word of the model's the never-suggest list lets through after the word
         // before, or one of yours.
-        val lower = reading.lowercase()
+        val lower = LetterCase.lower(reading, model.language)
         val word = model.index(lower)
         var readingLm = if (word >= 0 && !model.neverSuggest.blocks(word, swears, model.neverSuggest.restrictedContext(previous)))
             model.languageCost(previous, word) else Double.POSITIVE_INFINITY
@@ -487,7 +488,7 @@ internal class SpatialDecoder(val model: TypingModel) {
         }
         val reading = best ?: return null
         if (reading.cost > literalCost - SPACE_TAP_MARGIN + lmWeight * SPACE_TAP_WORD * (reading.words.size - 1)) return null
-        if (reading.words.size == 1 && model.text(reading.words[0]).equals(typed, ignoreCase = true)) return null
+        if (reading.words.size == 1 && LetterCase.same(model.text(reading.words[0]), typed, model.language)) return null
         return Reading(reading.words.joinToString(" ") { model.text(it) }, reading.cost, reading.words.sumOf { model.frequencyCost(it) })
     }
 

@@ -11,6 +11,7 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
+import ly.anoma.hex.speech.LetterCase
 
 /** Reads a finger's path across the letter keys as a word (Keyboard › Swipe typing). A port of iPhone
  * Hex's `SwipeDecoder`, a shape-matching decoder after SHARK2 (Kristensson and Zhai, 2004), with the same
@@ -119,7 +120,7 @@ internal class SwipeDecoder(val model: TypingModel, val parameters: Parameters =
             val c = ArrayList<IntArray>(); val t = ArrayList<String>(); val k = ArrayList<Double>()
             val m = ArrayList<Int>(); val h = ArrayList<Int>()
             for ((word, cost, contraction) in entries) {
-                val lower = word.lowercase()
+                val lower = LetterCase.lower(word, model.language)
                 if (lower.length < 2 || !seen.add(lower)) continue
                 val encoded = IntArray(lower.length) { model.code(lower[it]) }
                 if (encoded.any { it == 0 }) continue
@@ -260,7 +261,7 @@ internal class SwipeDecoder(val model: TypingModel, val parameters: Parameters =
         val quick = DoubleArray(pool.size) { spatial(pool[it], aligned = false) + p.lmWeight * lmCost(words[pool[it]], -1, extras) }
         val order = pool.indices.sortedWith(compareBy { quick[it] })
 
-        val previousWord = previous?.let { model.index(it.lowercase()) } ?: -1
+        val previousWord = previous?.let { model.index(LetterCase.lower(it, model.language)) } ?: -1
         val scored = ArrayList<Pair<Int, Double>>()
         for (q in order.take(max(limit, p.shortlist))) {
             val c = pool[q]
@@ -644,7 +645,7 @@ internal class SwipeReader(private val spatial: SpatialDecoder) {
         fun rareName(text: String): Boolean {
             // German's capitals list marks its nouns, not names, and English's names are words at their own counts.
             if (model.language == "de" || model.language == "en") return false
-            if (text != text.lowercase() || text.length < 2 || (model.capitals?.percent(text) ?: -1) < 95) return false
+            if (text != LetterCase.lower(text, model.language) || text.length < 2 || (model.capitals?.percent(text) ?: -1) < 95) return false
             if (spatial.personal?.owns(text) == true) return false
             val i = model.index(text)
             return i < 0 || model.unigramCost(i) > COMMON_NAME_COST
