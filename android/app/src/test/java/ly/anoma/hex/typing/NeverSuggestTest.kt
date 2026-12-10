@@ -685,7 +685,8 @@ class NeverSuggestTest {
         for (w in listOf("año", "también", "gracias", "mañana", "teclado")) assertEquals(w, es.read(w, ge).first())
         assertEquals(setOf("esta", "está"), es.read("esta", ge).take(2).toSet())
         for ((language, w) in listOf("de" to "hallo", "nb" to "norsk", "fr" to "bonjour", "it" to "perché", "de" to "schön", "nb" to "kjøre",
-                "pt" to "obrigado", "pt" to "você"))
+                "pt" to "obrigado", "pt" to "você", "tr" to "merhaba", "tr" to "teşekkürler", "tr" to "çünkü", "tr" to "görüşürüz",
+                "tr" to "afiyet", "tr" to "nasılsın"))
             assertTrue("$language: $w", w in swipeReader(language).read(w, swipeGrid(language)).take(2))
         // iPhone drops these: ß is swiped through s, œ through o and e.
         assertTrue(swipeReader("de").read("straße", swipeGrid("de")).take(3).contains("straße"))
