@@ -3,7 +3,6 @@ package ly.anoma.hex.speech
 import ly.anoma.hex.typing.LetterCase
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -19,10 +18,6 @@ class TurkishDictationTest {
         // A Turkish phone used to fall back to English, and Whisper told "en" translates.
         assertEquals(DictationLanguage.Turkish, DictationLanguage.automatic(null, listOf("tr", "en")))
         assertEquals(DictationLanguage.Turkish, DictationLanguage.automatic(null, listOf("tr")))
-        // No layout of its own yet: English's word list only stands in for the keys, and swipes say so.
-        assertNull(DictationLanguage.Turkish.layout)
-        assertNull(typingLayout(null, DictationLanguage.Turkish))
-        assertEquals("Türkçe", swipeUnreadableIn(null, DictationLanguage.Turkish))
     }
 
     @Test fun turkishHasTwoIsEachWithItsOwnCapital() {

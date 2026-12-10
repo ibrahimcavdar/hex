@@ -3,6 +3,7 @@ package ly.anoma.hex.keyboard
 import android.text.InputType
 import android.view.inputmethod.EditorInfo
 import ly.anoma.hex.speech.Spoken
+import ly.anoma.hex.typing.LetterCase
 
 /** The enter key: the editor's own label, else one of the standard actions, else plain return. */
 internal data class EnterKey(val label: String?, val action: Int) {
@@ -63,6 +64,10 @@ internal data class KeyboardPage(
         hungarianQwerty && language.layoutCode == "hu" -> KeyboardLetters.HUNGARIAN_QWERTY
         else -> language.layoutCode
     }
+
+    /** A key's character as shift shows and types it: on the letters, the layout's own capital, which on Türkçe Q
+     * is I for ı and İ for i (LetterCase). */
+    fun cased(c: Char): Char = if (!symbols && shifted) LetterCase.upper(c, letterLayout) else c
 
     val lines: List<String> get() = when {
         !symbols -> KeyboardLetters.rows(letterLayout)

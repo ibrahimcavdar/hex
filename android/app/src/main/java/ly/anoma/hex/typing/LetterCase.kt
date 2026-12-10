@@ -2,11 +2,10 @@ package ly.anoma.hex.typing
 
 import java.util.Locale
 
-/** A language's upper and lower case. Turkish has two i's, each with a capital of its own: i and İ, ı and I. Every
- * other language cases as Unicode's root rules do, exactly as the calls these replace did, so only Turkish reads
- * differently: there "I" lowers to "ı" and "i" capitalises to "İ" ("istanbul" is "İstanbul", and the root rules'
- * lowercase of "İ" is "i" and a combining dot), and "sınır" and "sinir" are two words (Kotlin's ignoreCase calls
- * ı, i, I and İ one letter). */
+/** A layout's upper and lower case. Turkish has two i's, each with a capital of its own: i and İ, ı and I. Every
+ * other layout cases as Unicode's root rules do, exactly as the calls these replace did, so only Turkish reads
+ * differently: there "I" lowers to "ı" and "i" capitalises to "İ", shift on the ı key types I, and "sınır" and
+ * "sinir" are two words (Kotlin's ignoreCase calls ı, i, I and İ one letter). */
 internal object LetterCase {
     const val TURKISH = "tr"
     private val turkish = Locale.forLanguageTag(TURKISH)

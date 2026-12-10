@@ -31,6 +31,10 @@ internal object KeyboardLetters {
         // 11, 11 and 9 letters. The hamza seats and the forms a letter takes are its held options
         // (LetterFeedback), and ، ؛ ؟ are its punctuation (KeyboardLayout).
         "ar" to listOf("ضصثقفغعهخحج", "شسيبلاتنمكة", "ءظطذدزروى"),
+        // Türkçe Q, as Gboard and the iPhone draw it: 12, 11 and 9 letters, each of Turkish's own letters (ı, ğ, ü,
+        // ş, i, ö, ç) a key, so shift and delete are a key and a half wide. Shift on ı types I and on i types İ
+        // (typing/LetterCase.kt); â, î and û are held on a, i and u.
+        "tr" to listOf("qwertyuıopğü", "asdfghjklşi", "zxcvbnmöç"),
     )
 
     /** Arabic's Eastern Arabic digits, in the same order as [DIGITS], as Apple's Arabic keyboard types them. */

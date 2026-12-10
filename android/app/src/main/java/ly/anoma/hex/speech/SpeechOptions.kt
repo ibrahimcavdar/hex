@@ -17,6 +17,8 @@ internal enum class Spoken(val code: String, val label: String, val hasModel: Bo
     French("fr", "Français"), Italian("it", "Italiano"), Portuguese("pt", "Português"),
     Russian("ru", "Русский", hasModel = false), Hungarian("hu", "Magyar", hasModel = false),
     Swedish("sv", "Svenska", hasModel = false),
+    // Türkçe Q, whose shift types Turkish's own capitals (typing/LetterCase.kt). No typing model yet.
+    Turkish("tr", "Türkçe", hasModel = false),
     // Apple's Arabic keyboard's rows and holds, as iPhone Hex draws them (iOS KeyboardLanguage.swift, #2433):
     // Arabic writes without capitals, so shift types the same letters, and its digits are Eastern Arabic.
     Arabic("ar", "العربية", hasModel = false, labs = true);
@@ -49,8 +51,8 @@ internal enum class DictationLanguage(val code: String, val label: String, val l
     // letters type as tapped.
     Polish("pl", "Polski", null), Russian("ru", "Русский", Spoken.Russian), Hungarian("hu", "Magyar", Spoken.Hungarian),
     Swedish("sv", "Svenska", Spoken.Swedish),
-    // Turkish has no layout of its own yet: it is dictated on the English keys, as Polski and Nederlands are.
-    Turkish("tr", "Türkçe", null);
+    // Turkish has its Türkçe Q keys but no typing model yet either.
+    Turkish("tr", "Türkçe", Spoken.Turkish);
 
     companion object {
         fun matching(code: String?): DictationLanguage? = when (code) {
