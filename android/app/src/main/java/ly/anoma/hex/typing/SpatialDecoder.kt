@@ -284,7 +284,7 @@ internal class SpatialDecoder(val model: TypingModel) {
         val best = readings.firstOrNull()
         // A listed rare word takes a one-word fix as a spelling nobody knows does, but is split into
         // words only as a known word is.
-        val margin = if (best == null || !knownLiteral || foldAccents(LetterCase.lower(best.text, model.language)) == foldAccents(typed) ||
+        val margin = if (best == null || !knownLiteral || sameButAccents(LetterCase.lower(best.text, model.language), typed) ||
             (listed != null && ' ' !in best.text)) 2.0 else 7.0
         var replace = if (best != null && cost - best.cost >= margin) best.text else null
         var shown = readings.asSequence().filter { it.cost < cost && !LetterCase.same(it.text, typed, model.language) }
@@ -293,7 +293,9 @@ internal class SpatialDecoder(val model: TypingModel) {
         // with a slip in the second word or three or more words run together (iOS #2244). Never a
         // known spelling or a likelier reading that only missed the margin; not German, whose model
         // is lowercase and whose nouns take their capital in the one-word path.
-        if (replace == null && !knownLiteral && model.language != "de" && typed.length >= 5) {
+        // Nor Turkish, which builds its words from suffixes: a form no list has ("ödevimde") is far more often a
+        // word than two run together ("ödevim de").
+        if (replace == null && !knownLiteral && model.language != "de" && !LetterCase.turkish(model.language) && typed.length >= 5) {
             missedSpaceReading(taps, typed, previous, swears, cost)?.let { fallback ->
                 val likeliest = shown.firstOrNull()
                 if (likeliest == null || fallback.cost <= likeliest.cost || LetterCase.same(likeliest.text, fallback.text, model.language)) {
@@ -364,7 +366,7 @@ internal class SpatialDecoder(val model: TypingModel) {
             model.languageCost(previous, word) else Double.POSITIVE_INFINITY
         if ((personal?.index(lower) ?: -1) >= 0) readingLm = minOf(readingLm, USER_WORD_COST)
         if (!readingLm.isFinite()) return false
-        val margin = if (!knownLiteral || foldAccents(lower) == foldAccents(typed) || listed != null) 2.0 else 7.0
+        val margin = if (!knownLiteral || sameButAccents(lower, typed) || listed != null) 2.0 else 7.0
         val codes = IntArray(lower.length) { model.code(lower[it]) }
         if (codes.any { it == 0 }) return false
         // One alignment the search also tries usually clears it already: no search then.
@@ -577,6 +579,11 @@ internal class SpatialDecoder(val model: TypingModel) {
     }
 
     private fun key(last: Int, count: Int) = (last.toLong() shl 8) or count.toLong()
+    // Whether [reading] is [typed] with accents added or changed, which a known word gives way to at the smaller margin:
+    // the accent was left off a key that has none of its own. Not in Turkish, where every letter has a key, so a word
+    // typed without its dots or cedilla ("oldu", "bas", "on") is the word meant as much as any other known word is.
+    private fun sameButAccents(reading: String, typed: String) =
+        !LetterCase.turkish(model.language) && foldAccents(reading) == foldAccents(typed)
     companion object {
         private val spatialOrder = compareBy<Found> { it.cost }.thenBy { it.word }
         const val EDIT_COST = 7.0

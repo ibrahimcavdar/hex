@@ -11,8 +11,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Türkçe: Whisper's "tr", the Turkish Q keys with both i's, and Turkish case (i/İ, ı/I) in dictated text. No typing
- * model yet. */
+/** Türkçe: Whisper's "tr", the Turkish Q keys with both i's, and Turkish case (i/İ, ı/I) in dictated text. Its
+ * typing model has its own tests (TurkishTypingTest). */
 class TurkishLayoutTest {
     private fun page(shifted: Boolean = false) =
         KeyboardPage(Spoken.Turkish, symbols = false, more = false, shifted = shifted, locked = false, enter = EnterKey(null, 0))
@@ -27,8 +27,11 @@ class TurkishLayoutTest {
         assertTrue(Spoken.Turkish in Spoken.available())
         assertEquals(DictationLanguage.Turkish, DictationLanguage.automatic(null, listOf("tr", "en")))
         assertEquals(DictationLanguage.Turkish, DictationLanguage.automatic(Spoken.Turkish, listOf("en")))
-        assertEquals(null, typingLayout(null, DictationLanguage.Turkish))
-        assertEquals("Türkçe", swipeUnreadableIn(Spoken.Turkish, DictationLanguage.English))
+        // It types with its own model, dictated or pinned, and its swipes are read.
+        assertTrue(Spoken.Turkish.hasModel)
+        assertEquals(Spoken.Turkish, typingLayout(null, DictationLanguage.Turkish))
+        assertEquals(Spoken.Turkish, typingLayout(Spoken.Turkish, DictationLanguage.English))
+        assertEquals(null, swipeUnreadableIn(Spoken.Turkish, DictationLanguage.English))
     }
 
     @Test fun turkishQWithBothIsAndTheirOwnCapitals() {

@@ -116,7 +116,7 @@ class NeverSuggestTest {
     @Test fun everyListedLiteralIsKeptSeparatelyFromRankedSuggestions() {
         val rows = File("src/main/assets/typing/never-suggest.tsv").readLines()
             .filterNot { it.isBlank() || it.startsWith('#') }.map { it.split('\t') }
-        for (lang in listOf("en", "es", "de", "nb", "fr", "it", "pt")) {
+        for (lang in listOf("en", "es", "de", "nb", "fr", "it", "pt", "tr")) {
             val w = word(lang)
             for ((layout, kind, entry) in rows) {
                 if (layout != "*" && layout != lang) continue
@@ -624,7 +624,7 @@ class NeverSuggestTest {
     // Every language has words for the strip between words: at a sentence's start, after a comma and
     // after a word the pairs don't know (0.2.0's French and Italian showed nothing there).
     @Test fun everyLanguageOffersWordsBetweenWords() {
-        for (lang in listOf("en", "es", "de", "nb", "fr", "it", "pt")) {
+        for (lang in listOf("en", "es", "de", "nb", "fr", "it", "pt", "tr")) {
             val w = word(lang)
             for (before in listOf("", "zzqx, ", "zzqx ")) assertEquals("$lang [$before]", 3, w.predictions(before).size)
         }
@@ -685,7 +685,8 @@ class NeverSuggestTest {
         for (w in listOf("año", "también", "gracias", "mañana", "teclado")) assertEquals(w, es.read(w, ge).first())
         assertEquals(setOf("esta", "está"), es.read("esta", ge).take(2).toSet())
         for ((language, w) in listOf("de" to "hallo", "nb" to "norsk", "fr" to "bonjour", "it" to "perché", "de" to "schön", "nb" to "kjøre",
-                "pt" to "obrigado", "pt" to "você"))
+                "pt" to "obrigado", "pt" to "você", "tr" to "merhaba", "tr" to "teşekkürler", "tr" to "çünkü", "tr" to "görüşürüz",
+                "tr" to "afiyet", "tr" to "nasılsın"))
             assertTrue("$language: $w", w in swipeReader(language).read(w, swipeGrid(language)).take(2))
         // iPhone drops these: ß is swiped through s, œ through o and e.
         assertTrue(swipeReader("de").read("straße", swipeGrid("de")).take(3).contains("straße"))

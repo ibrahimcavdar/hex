@@ -456,6 +456,9 @@ internal class TypingWord(val decoder: SpatialDecoder, val spatial: Boolean) {
                 if (token.length >= 3) it.uppercase(Locale.ROOT) else null
             } else cased(it) }
         }
+        // Turkish's fixed misspellings ("yanlız" -> "yalnız", "birşey" -> "bir şey"), typed in capitals too.
+        if (LetterCase.turkish(model.language))
+            turkishFixes[lower]?.takeUnless(::blocked)?.let { return if (allCaps) toUpper(it) else cased(it) }
         if (allCaps) return null
         // A word typed on a physical keyboard has no taps to read: its spelling, the word before and the lists decide,
         // never the keys (Labs › Keyboard › Hardware keyboard).
@@ -507,6 +510,12 @@ internal class TypingWord(val decoder: SpatialDecoder, val spatial: Boolean) {
         if (lower.length < 2) return null
         model.spellings?.of(lower)?.let { return it.takeIf { s -> s != word } }
         if (word != toLower(word)) return null
+        // Turkish writes a name's suffixes after an apostrophe ("ankara'da", "türkiye'nin"): the name before it is the
+        // word the capitals list has, and the whole word takes its capital.
+        if (LetterCase.turkish(model.language)) lower.indexOf('\'').takeIf { it >= 2 }?.let { at ->
+            val share = model.capitals?.percent(lower.substring(0, at)) ?: -1
+            return if (share >= 95) capital(word).takeIf { it != word } else null
+        }
         val share = model.capitals?.percent(lower) ?: return null
         if (share < 95 && !(allowDeterminer && model.language == "de" && share >= 50 && before in germanDeterminers)) return null
         val first = capital(word.take(1))
@@ -622,14 +631,15 @@ internal class TypingWord(val decoder: SpatialDecoder, val spatial: Boolean) {
         // the commonest words for next-word slots the model can't fill.
         private val sentenceStarters = mapOf("en" to listOf("I", "the", "I'm"), "es" to listOf("yo", "el", "la"),
             "de" to listOf("ich", "das", "die"), "nb" to listOf("jeg", "det", "vi"), "fr" to listOf("je", "le", "la"),
-            "it" to listOf("io", "il", "la"), "pt" to listOf("eu", "o", "a"))
+            "it" to listOf("io", "il", "la"), "pt" to listOf("eu", "o", "a"), "tr" to listOf("ben", "bu", "bir"))
         private val clauseStarters = mapOf("en" to listOf("I", "but", "and"), "es" to listOf("que", "pero", "y"),
             "de" to listOf("und", "aber", "ich"), "nb" to listOf("og", "men", "jeg"), "fr" to listOf("et", "mais", "je"),
-            "it" to listOf("e", "ma", "che"), "pt" to listOf("e", "mas", "que"))
+            "it" to listOf("e", "ma", "che"), "pt" to listOf("e", "mas", "que"), "tr" to listOf("ama", "ve", "bu"))
         private val commonWords = mapOf("en" to listOf("the", "to", "and", "a", "I", "of"),
             "es" to listOf("de", "que", "y", "la", "el", "en"), "de" to listOf("und", "die", "der", "ich", "ist", "das"),
             "nb" to listOf("og", "i", "det", "er", "på", "som"), "fr" to listOf("de", "la", "et", "le", "je", "à"),
-            "it" to listOf("di", "e", "che", "la", "il", "a"), "pt" to listOf("de", "a", "o", "que", "e", "em"))
+            "it" to listOf("di", "e", "che", "la", "il", "a"), "pt" to listOf("de", "a", "o", "que", "e", "em"),
+            "tr" to listOf("bir", "ve", "bu", "da", "de", "için"))
         private val midSentenceMarks = ",;:)\"'\u201D\u2019\u2014"
         /** The word right before the cursor, or null inside a handle, path, address or number. */
         fun currentToken(before: CharSequence): String? {
