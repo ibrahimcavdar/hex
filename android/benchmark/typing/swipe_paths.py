@@ -30,9 +30,10 @@ GOLDEN = 0x9E3779B97F4A7C15
 ROWS = {"en": ["qwertyuiop", "asdfghjkl", "zxcvbnm"], "it": ["qwertyuiop", "asdfghjkl", "zxcvbnm"],
         "pt": ["qwertyuiop", "asdfghjkl", "zxcvbnm"],
         "es": ["qwertyuiop", "asdfghjklñ", "zxcvbnm"], "nb": ["qwertyuiopå", "asdfghjkløæ", "zxcvbnm"],
-        "de": ["qwertzuiopü", "asdfghjklöä", "yxcvbnm"], "fr": ["azertyuiop", "qsdfghjklm", "wxcvbn'"]}
+        "de": ["qwertzuiopü", "asdfghjklöä", "yxcvbnm"], "fr": ["azertyuiop", "qsdfghjklm", "wxcvbn'"],
+        "tr": ["qwertyuıopğü", "asdfghjklşi", "zxcvbnmöç"]}
 # Added to seed * 7919 for the sentence loop (en and es as the Swift bench has them).
-SEED_OFFSET = {"en": 0, "es": 17, "de": 29, "nb": 31, "fr": 37, "it": 41, "pt": 43}
+SEED_OFFSET = {"en": 0, "es": 17, "de": 29, "nb": 31, "fr": 37, "it": 41, "pt": 43, "tr": 47}
 # Letters with neither a key nor a base letter's key, swiped as these keys.
 SPELLED = {"ß": "s", "œ": "oe", "æ": "ae"}
 
@@ -320,7 +321,10 @@ def main():
                     f.write(f"{i}\t{r}\t{w}\t\t{points_text(layout, pts, ts)}\n")
             return
         with gzip.open(os.path.join(HERE, "held-out", f"{a.lang}.tsv.gz"), "rt", encoding="utf-8") as src:
-            sentences = [line.rstrip("\n").split("\t")[2].lower() for line in src]
+            # Turkish lowers I to ı and İ to i, as the keyboard does (LetterCase).
+            def lowered(text):
+                return text.replace("İ", "i").replace("I", "ı").lower() if a.lang == "tr" else text.lower()
+            sentences = [lowered(line.rstrip("\n").split("\t")[2]) for line in src]
         rng = SplitMix64((a.seed * 7919 + SEED_OFFSET[a.lang]) & MASK)
         for n, sentence in enumerate(sentences[:a.limit]):
             words = [w for w in sentence.split(" ") if w]  # as Swift's split: no empty words

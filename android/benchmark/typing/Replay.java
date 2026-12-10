@@ -1,5 +1,6 @@
 package local.hex.bench;
 
+import ly.anoma.hex.speech.LetterCase;
 import ly.anoma.hex.typing.*;
 import org.json.*;
 import java.io.*;
@@ -10,13 +11,15 @@ public final class Replay {
     static KeyGrid originalGeometry(String language) {
         // Portrait KeyboardLayout at 402 pt (side 6.5, gap 6, letter height 45, row gap 11), and its
         // space bar. German and Bokmål have Android's eleven-key rows at a 36 pt pitch; French is
-        // AZERTY, its bottom row's apostrophe key (never typed) left out of the letters.
+        // AZERTY, its bottom row's apostrophe key (never typed) left out of the letters. Turkish is Türkçe Q,
+        // twelve keys a row at a 33 pt pitch.
         boolean wide = language.equals("de") || language.equals("nb");
-        double pitch = wide ? 36 : 39.5; Map<Character,KeyPoint> points = new LinkedHashMap<>();
+        double pitch = language.equals("tr") ? 33 : wide ? 36 : 39.5; Map<Character,KeyPoint> points = new LinkedHashMap<>();
         List<KeyRect> caps = new ArrayList<>(), cells = new ArrayList<>(); StringBuilder keys = new StringBuilder(); List<Integer> keyRows = new ArrayList<>();
         String[] rows = language.equals("de") ? new String[]{"qwertzuiopü", "asdfghjklöä", "yxcvbnm"}
             : language.equals("nb") ? new String[]{"qwertyuiopå", "asdfghjkløæ", "zxcvbnm"}
             : language.equals("fr") ? new String[]{"azertyuiop", "qsdfghjklm", "wxcvbn'"}
+            : language.equals("tr") ? new String[]{"qwertyuıopğü", "asdfghjklşi", "zxcvbnmöç"}
             : new String[]{"qwertyuiop", language.equals("es") ? "asdfghjklñ" : "asdfghjkl", "zxcvbnm"};
         for (int row=0; row<rows.length; row++) {
             String letters=rows[row];
@@ -106,11 +109,15 @@ public final class Replay {
     // A measured keyboard's touch cells (left, top, right, bottom) and pixels per dp; null and 1 for the
     // benchmark's own layout, whose cells tile the rows around the centres and whose units are points.
     static Map<Character,double[]> cells; static double density=1;
+    // The layout's own upper and lower case, as the keyboard's shift types it: Turkish's I is ı's capital and İ is i's.
+    static String caseLanguage;
+    static char lower(char c) { return LetterCase.INSTANCE.lower(c, caseLanguage); }
+    static char upper(char c) { return LetterCase.INSTANCE.upper(c, caseLanguage); }
     // French AZERTY's apostrophe key on the letter rows, which the keyboard reads as it reads the letters.
     static KeyPoint apostropheKey;
     static Map<Character,Double> near(KeyGrid grid, char hit, double x, double y) {
         // KeyPlaneView.likelier: a shifted label uses the same cell, with shifted neighbours.
-        boolean shifted=Character.isUpperCase(hit); hit=Character.toLowerCase(hit);
+        boolean shifted=Character.isUpperCase(hit); hit=lower(hit);
         Map<Character,Double> out = new HashMap<>();
         if (cells != null) {
             // As KeyPlaneView.likelier: the distance from the touch to each other letter's cell, in dp.
@@ -119,7 +126,7 @@ public final class Replay {
                 double[] c = e.getValue();
                 double dx = Math.max(Math.max(c[0] - x, 0), x - c[2]), dy = Math.max(Math.max(c[1] - y, 0), y - c[3]);
                 double d = Math.hypot(dx, dy) / density;
-                if (d < TypingWord.REACH) out.put(shifted ? Character.toUpperCase(e.getKey()) : e.getKey(), d);
+                if (d < TypingWord.REACH) out.put(shifted ? upper(e.getKey()) : e.getKey(), d);
             }
             return out;
         }
@@ -130,7 +137,7 @@ public final class Replay {
             KeyPoint c = e.getValue();
             double dx = Math.max(0, Math.abs(x - c.getX()) - grid.getPitchX() / 2), dy = Math.max(0, Math.abs(y - c.getY()) - grid.getPitchY() / 2);
             double d = Math.sqrt(dx * dx + dy * dy);
-            if (d < TypingWord.REACH) out.put(shifted ? Character.toUpperCase(e.getKey()) : e.getKey(), d);
+            if (d < TypingWord.REACH) out.put(shifted ? upper(e.getKey()) : e.getKey(), d);
         }
         return out;
     }
@@ -249,6 +256,7 @@ public final class Replay {
     static void replay(String[] args) throws Exception {
         String lang=args[2], group=lang.equals("en") ? "test-" : lang+"-test-";
         boolean gate=args.length>=4 && args[3].equals("--gate");
+        caseLanguage=lang;
         PrintWriter outputs=!gate && args.length>3 ? new PrintWriter(new FileWriter(args[3])) : null;
         boolean hasIos=false;
         TypingModel model=TypingModel.Companion.file(new File(args[0]),lang);
@@ -314,18 +322,18 @@ public final class Replay {
                     else if(points!=null) {
                         String[] xy=points[i].split(","); x=Double.parseDouble(xy[0]); y=Double.parseDouble(xy[1]);
                     } else {
-                        KeyPoint p=grid.getCentres().get(Character.toLowerCase(key));
+                        KeyPoint p=grid.getCentres().get(lower(key));
                         if(key==' ') { KeyRect space=grid.getSpace(); p=new KeyPoint((space.getLeft()+space.getRight())/2,space.getCentreY()); }
                         if(key=='\'') p=apostropheKey;
                         explicit=p==null && Character.isLetter(key); // IME long-press choice: w.explicit, no spatial evidence
                         x=p==null ? 0 : p.getX(); y=p==null ? 0 : p.getY();
                     }
-                    if(typist!=null && !explicit && Character.isLetter(key) && grid.getCentres().containsKey(Character.toLowerCase(key))) {
+                    if(typist!=null && !explicit && Character.isLetter(key) && grid.getCentres().containsKey(lower(key))) {
                         // The typist's own aim moves the tap, and the key under it types.
-                        double[] b=bias(typist, Character.toLowerCase(key), grid);
+                        double[] b=bias(typist, lower(key), grid);
                         x+=b[0]; y+=b[1];
                         char under=letterAt(grid, x, y);
-                        key=Character.isUpperCase(key) ? Character.toUpperCase(under) : under;
+                        key=Character.isUpperCase(key) ? upper(under) : under;
                     }
                     now[0]+=.25;
                     long start=System.nanoTime();

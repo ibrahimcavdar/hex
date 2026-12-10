@@ -15,6 +15,15 @@ ANDROID = HERE.parents[1]
 MODELS = ANDROID / 'app/src/main/assets/typing'
 
 
+def lower(text, lang):
+    """Lower case as the language writes it: Turkish's I is ı's capital and İ is i's (the keyboard's LetterCase)."""
+    return text.replace('İ', 'i').replace('I', 'ı').lower() if lang == 'tr' else text.lower()
+
+
+def upper(text, lang):
+    return text.replace('i', 'İ').replace('ı', 'I').upper() if lang == 'tr' else text.upper()
+
+
 def config(name):
     return json.loads((HERE / name).read_text(encoding='utf-8'))
 
@@ -211,7 +220,7 @@ def score(lang, mapping, cases, limits, tmp, command):
         rows = [line.rstrip('\n').split('\t') for line in f]
     if len(rows) != 2000 or len(cases) < 2:
         raise ValueError(f'{lang}: missing held-out sentences or critical cases')
-    refs = [text.lower().split() for _, _, text, _, _ in rows]
+    refs = [lower(text, lang).split() for _, _, text, _, _ in rows]
     model = MODELS / (lang + '.hextm')
     holds, *vocabulary = subprocess.check_output(command + ['local.hex.bench.GateLexicon', model, lang],
                                                  encoding='utf-8').splitlines()
@@ -225,7 +234,7 @@ def score(lang, mapping, cases, limits, tmp, command):
     with (MODELS / (lang+'.valid')).open(encoding='utf-8') as valid:
         lexicon = scored.union(line.split('\t')[0].rstrip('\n') for line in valid)
     table = str.maketrans(substitutes)
-    shifted = str.maketrans({**substitutes, **{('ẞ' if c == 'ß' else c.upper()): sub.upper()
+    shifted = str.maketrans({**substitutes, **{('ẞ' if c == 'ß' else upper(c, lang)): upper(sub, lang)
                                                 for c, sub in substitutes.items()}})
     ambiguous_forms = set()
     for word in lexicon:
@@ -254,10 +263,10 @@ def score(lang, mapping, cases, limits, tmp, command):
     if len(output) != len(inputs):
         raise ValueError(f'{lang}: replay returned {len(output)} of {len(inputs)} sentences')
     # Score spelling case-insensitively, as before; input to the engine above retains Shift.
-    words = [s.lower().split() for s in output]
+    words = [lower(s, lang).split() for s in output]
     count = len(rows)
     total = sum(map(len, refs))
-    raw = sum(align(ref, row[3].lower().split())[0] for ref, row in zip(refs, rows))
+    raw = sum(align(ref, lower(row[3], lang).split())[0] for ref, row in zip(refs, rows))
     errors = sum(align(ref, hyp)[0] for ref, hyp in zip(refs, words))
     changed = harm = opportunities = 0
     changes = Counter()
@@ -275,7 +284,7 @@ def score(lang, mapping, cases, limits, tmp, command):
     buckets = ('unambiguous', 'ambiguous', 'plain_known_target_unknown')
     totals, hits, miss_source = Counter(), Counter(), Counter()
     for text, hyp in zip(accents, words[2*count:]):
-        ref = text.lower().split()
+        ref = lower(text, lang).split()
         for w, pos in zip(ref, align(ref, hyp)[1]):
             base = w.translate(table)
             if base == w:
@@ -287,7 +296,7 @@ def score(lang, mapping, cases, limits, tmp, command):
             elif bucket == 'unambiguous':
                 miss_source['in_model' if w in scored else 'valid_only' if w in lexicon else 'unknown'] += 1
     restoration = {b: tally(hits[b], totals[b]) for b in buckets}
-    critical = [dict(name=name, typed=typed, expected=want, actual=got, passed=want.split()==got.lower().split())
+    critical = [dict(name=name, typed=typed, expected=want, actual=got, passed=want.split()==lower(got, lang).split())
                 for (name, typed, want), got in zip(cases, output[2*count+len(accents):])]
     reduction = 100 * (raw-errors) / raw
     change_rate = 100 * changed / total
