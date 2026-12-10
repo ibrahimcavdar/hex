@@ -6,6 +6,7 @@
     python3 build-capitals.py {es|fr|it} MODEL.hextm WORKDIR OUTPUT.capitals
     python3 build-capitals.py pl MODEL.hextm WORKDIR OUTPUT.capitals ParlaMint-PL.tgz polimorf.tab.gz
     python3 build-capitals.py pt MODEL.hextm WORKDIR OUTPUT.capitals
+    python3 build-capitals.py tr MODEL.hextm WORKDIR OUTPUT.capitals
 
 Polish has no Google Books counts: its counts come from ParlaMint 5.0's Polish transcripts (CC BY
 4.0, the corpus build-typing-model.py pl checks marks against), which keep case, leaving out each
@@ -230,6 +231,11 @@ def merged_counts(lang, work):
 
 def main():
     lang, model, work, output = sys.argv[1:5]
+    if lang == "tr":
+        # Turkish's counts, case and rules are build-turkish-model.py's own (WORKDIR is its SOURCE_CACHE).
+        import importlib
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        return importlib.import_module("build-turkish-model").capitals_list(model, work, output)
     lowercase = scowl_lowercase(sys.argv[5]) if lang == "en" else polimorf_lowercase(sys.argv[6]) if lang == "pl" else set()
     if lang in ("en", "pt"):
         # Hex's own chat and tech words (en-extra-words.tsv, which build-typing-model.py adds to the

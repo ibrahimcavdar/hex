@@ -9,6 +9,7 @@ round(8 ln(corpus / count)), as the model stores its words', so a rare word cost
     python3 build-valid-words.py {es|de|fr|it} MODEL.hextm WORKDIR OUTPUT.valid [MIN_COUNT]
     python3 build-valid-words.py nb MODEL.hextm WORKDIR OUTPUT.valid [MIN_COUNT]
     python3 build-valid-words.py pt MODEL.hextm WORKDIR OUTPUT.valid [MIN_COUNT]
+    python3 build-valid-words.py tr MODEL.hextm WORKDIR OUTPUT.valid
 
 English: SCOWL spellings, sizes through 70. Spanish, German, French and Italian: Google Books Ngram
 v3 1-grams (2020-02-17, CC BY 3.0), 1980-2019, as build-capitals.py counts them into
@@ -26,6 +27,8 @@ Portugal's own spellings, from Portugal's news and parliament (at least PT_PORTU
 a Portuguese typist's correct "facto", "acção" or "económico" is a word and stays as typed: one that
 is a model word with other accents only when Portugal writes it that way more than any other, each
 at the cost of its count among Portugal's words.
+Turkish: the spellings build-turkish-model.py counts (WORKDIR is its SOURCE_CACHE) outside its model,
+names included, by that script's own rules.
 """
 import collections, csv, hashlib, importlib, io, math, os, re, sys, tarfile, unicodedata
 from pathlib import Path
@@ -157,6 +160,8 @@ if __name__ == "__main__":
     lang = sys.argv[1] if len(sys.argv) > 1 else ""
     if lang == "en" and len(sys.argv) == 5:
         english(*sys.argv[2:5])
+    elif lang == "tr" and len(sys.argv) == 5:
+        importlib.import_module("build-turkish-model").valid(*sys.argv[2:5])
     elif lang in ("es", "de", "fr", "it", "nb", "pt") and len(sys.argv) in (5, 6):
         least = int(sys.argv[5]) if len(sys.argv) == 6 else MIN_COUNT[lang]
         if lang == "nb":

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Build German, French, Italian, Bokmål and Portuguese HXTM v3 files with the shared iOS count reader / model writer.
-    python3 build-layout-model.py {de|fr|it|nb|pt} SOURCE_CACHE OUTPUT.hextm
+    python3 build-layout-model.py {de|fr|it|nb|pt|tr} SOURCE_CACHE OUTPUT.hextm
 German, French and Italian: every untagged Google Books v3 shard of the language, 1980–2019,
 spellings from the corpus alone (no second dictionary). French and Italian keep elided forms
 as the books' tokens have them ("c'est", "l'homme", "dell'anno"), the apostrophe only between
@@ -8,7 +8,9 @@ letters. Bokmål: NB N-gram 2026 digibok, language nob, same years, filtered by 
 full forms. Portuguese (Brazil): the Leipzig Corpora Collection's news downloads, each sentence
 given to Brazil or Portugal by its site, and ParlaIbero's Brazilian plenary record, the files
 pt-inputs.tsv pins; spellings from the Brazilian counts alone, less those the 1990 agreement retired
-and plain spellings of a much commoner marked word, plus pt-extra-words.tsv.
+and plain spellings of a much commoner marked word, plus pt-extra-words.tsv. Turkish: the Leipzig
+Corpora Collection's Turkish downloads and Tatoeba's Turkish sentences, as build-turkish-model.py
+counts them (its header has Turkish's own rules).
 """
 import collections
 import concurrent.futures
@@ -577,7 +579,7 @@ def portuguese(work, out):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 4 or sys.argv[1] not in ("de", "fr", "it", "nb", "pt"):
+    if len(sys.argv) != 4 or sys.argv[1] not in ("de", "fr", "it", "nb", "pt", "tr"):
         sys.exit(__doc__)
     lang, work, out = sys.argv[1:]
     if lang in ("de", "fr", "it"):
@@ -586,5 +588,7 @@ if __name__ == "__main__":
             refine(lang, work, out)
     elif lang == "pt":
         portuguese(work, out)
+    elif lang == "tr":
+        importlib.import_module("build-turkish-model").model(work, out)
     else:
         norwegian(Path(work), Path(out))
