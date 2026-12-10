@@ -71,4 +71,15 @@ class TurkishLayoutTest {
         assertEquals("Ee tamam.", format("ee tamam", Style.Polished))
         assertEquals("Henry II geldi.", format("Henry II geldi", Style.Polished))
     }
+
+    @Test fun theDotlessIKeyHoldsTheSymbolQwertysIHolds() {
+        // Labs › Keyboard › Symbols on letter keys with the number row on: row 1 has no digits, so each key shows
+        // and holds a symbol. ı stands where QWERTY's i does, and takes its symbol whether or not shift is on.
+        assertEquals('>', LetterFeedback.letterSymbol('ı', topRow = true))
+        assertEquals(">", LetterFeedback.holds('ı', "tr", digit = null, symbolsOnLetters = true, topRow = true).first())
+        assertEquals(">", LetterFeedback.holds('I', "tr", digit = null, symbolsOnLetters = true, topRow = true).first())
+        assertEquals('>', LetterFeedback.swiftKeySymbol('ı', topRow = true))
+        // Row 2's dotted i is not on the top row, so it has none, as before.
+        assertEquals(null, LetterFeedback.letterSymbol('i', topRow = false))
+    }
 }

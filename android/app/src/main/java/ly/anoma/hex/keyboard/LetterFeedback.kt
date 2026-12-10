@@ -220,8 +220,9 @@ internal class LetterFeedback(private val host: ViewGroup, private val paints: K
         // Gboard's top row, which the number row leaves without digits. Keyed by letter too, but offered
         // only while the letter is drawn on row 1, so AZERTY's q/w and QWERTZ's y keep none where their
         // layouts draw them lower.
+        // Türkçe Q draws ı where QWERTY draws i, so ı takes i's symbol there.
         private val topRowSymbols = mapOf('q' to '%', 'w' to '\\', 'e' to '|', 'r' to '=', 't' to '[',
-            'y' to ']', 'u' to '<', 'i' to '>', 'o' to '{', 'p' to '}')
+            'y' to ']', 'u' to '<', 'i' to '>', 'o' to '{', 'p' to '}', 'ı' to '>')
         fun letterSymbol(c: Char, topRow: Boolean = false, currency: Char? = null): Char? {
             val lower = c.lowercaseChar()
             // A local currency replaces Gboard's $ on d, as it does on the ?123 page's own key.
@@ -236,7 +237,7 @@ internal class LetterFeedback(private val host: ViewGroup, private val paints: K
             'h' to '+', 'j' to '=', 'k' to '(', 'l' to ')', 'z' to '_', 'x' to '$', 'c' to '"',
             'v' to '\'', 'b' to ':', 'n' to ';', 'm' to '/')
         private val swiftKeyTopRow = mapOf('q' to '%', 'w' to '^', 'e' to '~', 'r' to '|', 't' to '[',
-            'y' to ']', 'u' to '<', 'i' to '>', 'o' to '{', 'p' to '}')
+            'y' to ']', 'u' to '<', 'i' to '>', 'o' to '{', 'p' to '}', 'ı' to '>')
         /** A letter's SwiftKey symbol; [topRow] while the letter is drawn on row 1 beside the number row. A local
          * currency takes $'s place on x, as it does on the 123 page. */
         fun swiftKeySymbol(c: Char, topRow: Boolean = false, currency: Char? = null): Char? {
