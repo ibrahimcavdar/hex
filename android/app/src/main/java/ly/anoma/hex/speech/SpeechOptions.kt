@@ -48,7 +48,9 @@ internal enum class DictationLanguage(val code: String, val label: String, val l
     // keys, Hungarian its QWERTZ and Swedish its QWERTY, but none of them has a typing model yet, so their
     // letters type as tapped.
     Polish("pl", "Polski", null), Russian("ru", "Русский", Spoken.Russian), Hungarian("hu", "Magyar", Spoken.Hungarian),
-    Swedish("sv", "Svenska", Spoken.Swedish);
+    Swedish("sv", "Svenska", Spoken.Swedish),
+    // Turkish has no layout of its own yet: it is dictated on the English keys, as Polski and Nederlands are.
+    Turkish("tr", "Türkçe", null);
 
     companion object {
         fun matching(code: String?): DictationLanguage? = when (code) {
